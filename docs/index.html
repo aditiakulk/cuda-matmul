@@ -166,15 +166,14 @@ function showResults(data) {
   const mine = (n) => data.runs.filter((r) => r.n === n && r.kernel !== 'cublas')
   const best = (n) => mine(n).reduce((a, b) => (b.gflops > a.gflops ? b : a))
 
-  // naive only runs up to 2048, so compare at the biggest size that has it
+  // naive only runs up to 2048, so use the biggest size that has it for both numbers
   const vs = Math.max(...sizes.filter((n) => get(n, 'v0_naive')))
-  const top = Math.max(...sizes)
   const root = $('results')
   root.innerHTML = `
     <p class="dim"></p>
     <div class="big">
       <div><b>${speed(best(vs).gflops / get(vs, 'v0_naive').gflops)}</b><span class="dim">faster than naive, n = ${vs}</span></div>
-      <div><b>${Math.round(100 * best(top).gflops / get(top, 'cublas').gflops)}%</b><span class="dim">of cuBLAS speed, n = ${top}</span></div>
+      <div><b>${Math.round(100 * best(vs).gflops / get(vs, 'cublas').gflops)}%</b><span class="dim">of cuBLAS speed, n = ${vs}</span></div>
     </div>
     <div class="card"><div class="pick"></div><div class="bars"></div></div>`
   root.querySelector('p').textContent =

@@ -29,8 +29,27 @@ Naive and coalesced read the exact same number of values. The difference is how
 many separate trips to memory that takes.
 
 The 4x4 version does the fewest loads, but it also has 4x fewer threads per
-block than 2x2, so there's less other work to do while waiting. Which one wins is what
-the benchmark is for.
+block than 2x2, so there's less other work to do while waiting. It
+still won at every size.
+
+## results
+
+n = 2048 on a T4, median of 7 runs:
+
+| version | GFLOPS | vs naive |
+|---|---|---|
+| naive | 121 | 1x |
+| coalesced | 455 | 3.8x |
+| tiled | 935 | 7.8x |
+| tiled + 2x2 registers | 1,158 | 9.6x |
+| tiled + 4x4 registers | 1,954 | 16.2x |
+| cuBLAS | 6,938 | 57.5x |
+
+Just swapping x and y (coalesced) was 3.8x, and it doesn't change the math at all.
+
+The best one gets 28% of cuBLAS here. At n = 4096 it's 41%, but that's mostly
+because cuBLAS slowed down (6,938 to 4,509 GFLOPS) while mine stayed about the
+same, so 28% is the more honest number. All the sizes are in `docs/results.json`.
 
 ## running it
 
@@ -54,6 +73,7 @@ make test
 - 1 warmup, then the median of 7 runs
 - GFLOPS = 2n³ / time
 - every result is compared to cuBLAS, and a kernel that's wrong doesn't get a number
+- cuBLAS itself gets spot checked against a plain double precision sum on the cpu
 
 ## limits
 
