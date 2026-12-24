@@ -100,6 +100,20 @@ float max_rel_error(const std::vector<float>& got, const std::vector<float>& wan
     return worst;
 }
 
+// everything else gets compared to cuBLAS, so make sure cuBLAS is right first.
+// doing the whole matrix on the cpu takes forever, so check 64 random elements
+bool spot_check(const std::vector<float>& A, const std::vector<float>& B, const std::vector<float>& C, int n) {
+    std::mt19937 rng(7);
+    for (int t = 0; t < 64; t++) {
+        size_t i = rng() % n, j = rng() % n;
+        double sum = 0;
+        for (size_t k = 0; k < (size_t)n; k++) sum += (double)A[i * n + k] * B[k * n + j];
+        // backwards on purpose so a NaN fails
+        if (!(std::fabs(C[i * n + j] - sum) <= 1e-4 * sum)) return false;
+    }
+    return true;
+}
+
 int main(int argc, char** argv) {
     bool only = argc == 4 && std::strcmp(argv[1], "--only") == 0;
     std::string out_path = !only && argc > 1 ? argv[1] : "results.json";
@@ -149,6 +163,10 @@ int main(int argc, char** argv) {
         if (!only) {
             kernels.back().launch(A, B, C, n);
             CHECK(cudaMemcpy(want.data(), C, bytes, cudaMemcpyDeviceToHost));
+            if (!spot_check(hA, hB, want, n)) {
+                fprintf(stderr, "cuBLAS doesn't match the cpu at n = %d, so there's nothing to compare to\n", n);
+                return 1;
+            }
         }
 
         for (const Kernel& k : kernels) {
