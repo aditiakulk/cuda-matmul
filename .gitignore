@@ -1,0 +1,6 @@
+bench
+test_kernels
+results.json
+!docs/results.json
+*.ncu-repz
+.DS_Store
